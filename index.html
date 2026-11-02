@@ -514,7 +514,7 @@ textarea.big:focus{outline:none;border-color:var(--ink);background:#fff}
 <script>
 (function(){
 const KEY='zilang-timesheet-v1';
-const APP_VERSION=21;
+const APP_VERSION=22;
 const SYNC_URL='https://script.google.com/macros/s/AKfycbxVNXCsmYI0ySYA-PB3d521hpfaXI0-I1_a1KtGj5E2tVx62JOUzw4TA53ppQXz2E7c1w/exec';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -681,7 +681,9 @@ function openForm(e){
   $('formTitle').textContent=e?'編輯':'新增一筆';
   $('formDelete').hidden=!e;
   const S=state.settings;
-  const v=e||{date:isoToday(),place:'',start:'08:00',end:'17:00',rest:'',night:'',rate:'',nightRate:'',flat:'',qty:'',pieceRate:'',overtime:'',extra:'',extraNote:'',hoursOv:'',amountOv:'',mode:'hour',tag:'',stmt:ymOf(isoToday())};
+  const nd=(view&&view!==ymOf(isoToday()))?view+'-01':isoToday();
+  stmtTouched=!!e;
+  const v=e||{date:nd,place:'',start:'08:00',end:'17:00',rest:'',night:'',rate:'',nightRate:'',flat:'',qty:'',pieceRate:'',overtime:'',extra:'',extraNote:'',hoursOv:'',amountOv:'',mode:'hour',tag:'',stmt:ymOf(nd)};
   $('fDate').value=v.date;$('fPlace').value=v.place;$('fStart').value=v.start;$('fEnd').value=v.end;
   $('fRest').value=v.rest;$('fNight').value=v.night||'';$('fRate').value=v.rate||'';$('fNightRate').value=v.nightRate||'';$('fFlat').value=v.flat||S.flatRate;$('fQty').value=v.qty||'';$('fPieceRate').value=v.pieceRate||S.pieceRate;
   $('fOvertime').value=v.overtime;$('fExtra').value=v.extra;$('fExtraNote').value=v.extraNote;$('fHoursOv').value=v.hoursOv;$('fAmountOv').value=v.amountOv;
@@ -704,7 +706,10 @@ function preview(){
   $('cAmount').innerHTML=(c.amountText?esc(c.amountText):'待補')+'<small>單價 '+esc(c.rateText)+'</small>';
 }
 ['fStart','fEnd','fRest','fNight','fRate','fNightRate','fFlat','fQty','fPieceRate','fExtra','fExtraNote','fHoursOv','fAmountOv'].forEach(id=>$(id).addEventListener('input',preview));
-$('fDate').addEventListener('change',()=>{const keep=$('fStmt').value;const base=ymOf($('fDate').value);fillStmtOptions($('fDate').value);$('fStmt').value=(base===keep||shift(base,1)===keep)?keep:base;});
+let stmtTouched=false;
+function onDateChange(){if(!$('fDate').value)return;const keep=$('fStmt').value;const base=ymOf($('fDate').value);fillStmtOptions($('fDate').value);$('fStmt').value=(stmtTouched&&(base===keep||shift(base,1)===keep))?keep:base;}
+$('fDate').addEventListener('change',onDateChange);$('fDate').addEventListener('input',onDateChange);$('fDate').addEventListener('blur',onDateChange);
+$('fStmt').addEventListener('change',()=>{stmtTouched=true;});
 $('formCancel').addEventListener('click',closeSheets);
 $('formSave').addEventListener('click',()=>{
   const f=$('form'); if(!f.reportValidity())return;
