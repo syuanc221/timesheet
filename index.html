@@ -514,7 +514,7 @@ textarea.big:focus{outline:none;border-color:var(--ink);background:#fff}
 <script>
 (function(){
 const KEY='zilang-timesheet-v1';
-const APP_VERSION=22;
+const APP_VERSION=23;
 const SYNC_URL='https://script.google.com/macros/s/AKfycbxVNXCsmYI0ySYA-PB3d521hpfaXI0-I1_a1KtGj5E2tVx62JOUzw4TA53ppQXz2E7c1w/exec';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -887,9 +887,9 @@ function buildPaper(){
   const cols=`<colgroup><col style="width:5%"><col style="width:5%"><col style="width:25%"><col style="width:9%"><col style="width:9%"><col style="width:6%"><col style="width:10%"><col style="width:9%"><col style="width:9.5%"><col style="width:12.5%"></colgroup>`;
   const head=`<thead><tr><th>月</th><th>日</th><th>施工地點 / 展別</th><th>出勤時間<br>起</th><th>出勤時間<br>止</th><th>休息</th><th>總時數</th><th>加班時數<br>段</th><th>單價</th><th>申請金額</th></tr></thead>`;
   const blank=n=>'<tr>'+'<td></td>'.repeat(10)+'</tr>';
-  let html, totalA=0;
-  rows.forEach(e=>{totalA+=compute(e).amountNum;});
-  const totalTxt=totalA.toLocaleString('zh-TW');
+  let html, totalA=0, totalH=0;
+  rows.forEach(e=>{const c=compute(e);totalA+=c.amountNum;totalH+=c.hoursNum;});
+  const totalTxt=totalA.toLocaleString('zh-TW'), hoursTxt=fmt(totalH);
   if(isNew){
     const work=rows.filter(e=>e.mode!=='piece'), piece=rows.filter(e=>e.mode==='piece');
     html=`<div class="pname big">${esc(S.name)}</div><div class="prange">${r.y}年${r.m}月份</div><table>${cols}${head}<tbody>`;
@@ -901,14 +901,14 @@ function buildPaper(){
     piece.forEach(e=>{const m=e.date.slice(5,7); html+=paperRow(e,m!==prevM); prevM=m;});
     for(let i=piece.length;i<5;i++)html+=blank();
     html+=`</tbody></table>`;
-    html+=`<div class="pfoot2"><div>備註:</div><div class="rowx"><span>*務必附上簽單聯核對工程用*</span><span class="total">總計金額:＝ ${totalTxt}</span></div><div>審核人員:</div></div>`;
+    html+=`<div class="pfoot2"><div class="rowx"><span>備註:</span><span class="total">總時數:＝ ${hoursTxt}</span></div><div class="rowx"><span>*務必附上簽單聯核對工程用*</span><span class="total">總計金額:＝ ${totalTxt}</span></div><div>審核人員:</div></div>`;
   }else{
     html=`<div class="pname">${esc(S.name)}</div><div class="prange">${r.y}年　${r.m}月　1日　至　${r.m}月　${last}日</div><table>${cols}${head}<tbody>`;
     let prevM=null;
     rows.forEach(e=>{const m=e.date.slice(5,7); html+=paperRow(e,m!==prevM); prevM=m;});
     for(let i=rows.length;i<12;i++)html+=blank();
     html+=`</tbody></table>`;
-    html+=`<div class="pfoot"><span>備註:<br>*務必附上簽單聯核對工程用*審核人員:</span><span class="total">總計金額:＝ ${totalTxt}</span></div>`;
+    html+=`<div class="pfoot"><span>備註:<br>*務必附上簽單聯核對工程用*審核人員:</span><span class="total">總時數:＝ ${hoursTxt}<br>總計金額:＝ ${totalTxt}</span></div>`;
   }
   photoList(view).forEach(p=>{const d=Number(p.e.date.slice(8)); html+=`<div class="photopage"><div class="pcap">${r.m}/${d}　${esc(p.e.place)}　照片${p.i+1}</div><img src="${p.m.data}" alt=""></div>`;});
   $('paper').innerHTML=html;
@@ -998,8 +998,8 @@ function buildXlsxSheet(ym){
   blankRow([30,30,31,42,42,43,31,31,31,31]);
   blankRow([31,31,31,42,42,43,46,46,46,46]);
   const lastData=n-1;
-  out.push(xrow(n,[xcell('A'+n,61,'備註:'),`<c r="B${n}" s="61"/>`,`<c r="C${n}" s="61"/>`,`<c r="D${n}" s="61"/>`,`<c r="E${n}" s="61"/>`,`<c r="F${n}" s="62"/>`,`<c r="G${n}" s="47"/>`,`<c r="H${n}" s="48"/>`,`<c r="I${n}" s="48"/>`,`<c r="J${n}" s="49"/>`])); merges.push(`A${n}:F${n}`); n++;
-  let total=0; rows.forEach(e=>{total+=compute(e).amountNum;});
+  let total=0, totalH=0; rows.forEach(e=>{const c=compute(e);total+=c.amountNum;totalH+=c.hoursNum;});
+  out.push(xrow(n,[xcell('A'+n,61,'備註:'),`<c r="B${n}" s="61"/>`,`<c r="C${n}" s="61"/>`,`<c r="D${n}" s="61"/>`,`<c r="E${n}" s="61"/>`,`<c r="F${n}" s="62"/>`,`<c r="G${n}" s="47"/>`,xcell('H'+n,63,'總時數:='),`<c r="I${n}" s="63"/>`,xcell('J'+n,55,totalH)])); merges.push(`A${n}:F${n}`,`H${n}:I${n}`); n++;
   out.push(xrow(n,[xcell('A'+n,57,'*務必附上簽單聯核對工程用*'),`<c r="B${n}" s="57"/>`,`<c r="C${n}" s="57"/>`,`<c r="D${n}" s="57"/>`,`<c r="E${n}" s="57"/>`,`<c r="F${n}" s="58"/>`,`<c r="G${n}" s="50"/>`,xcell('H'+n,63,'總計金額:='),`<c r="I${n}" s="63"/>`,xcell('J'+n,55,{f:`SUM(J${firstData}:J${lastData})`,v:total})])); merges.push(`A${n}:F${n}`,`H${n}:I${n}`); n++;
   out.push(xrow(n,[xcell('A'+n,57,'審核人員:'),`<c r="B${n}" s="57"/>`,`<c r="C${n}" s="57"/>`,`<c r="D${n}" s="57"/>`,`<c r="E${n}" s="57"/>`,`<c r="F${n}" s="58"/>`,`<c r="G${n}" s="51"/>`,`<c r="H${n}" s="52"/>`,`<c r="I${n}" s="52"/>`,`<c r="J${n}" s="53"/>`])); merges.push(`A${n}:F${n}`); n++;
   const mergeXml=`<mergeCells count="${merges.length}">`+merges.map(m=>`<mergeCell ref="${m}"/>`).join('')+'</mergeCells>';
