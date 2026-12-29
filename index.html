@@ -262,7 +262,7 @@ textarea.big:focus{outline:none;border-color:var(--ink);background:#fff}
 
   <div class="stats">
     <div class="stat"><div class="v num" id="sumDays">0<small>天</small></div><div class="k">出勤</div></div>
-    <div class="stat"><div class="v num" id="sumHours">0<small>h</small></div><div class="k">總時數</div></div>
+    <div class="stat"><div class="v num" id="sumHours">0<small>h</small></div><div class="k" id="sumHoursK">總時數</div></div>
     <div class="stat"><div class="v num" id="sumRows">0<small>元</small></div><div class="k">其他雇主</div></div>
   </div>
 
@@ -506,15 +506,15 @@ textarea.big:focus{outline:none;border-color:var(--ink);background:#fff}
 </div>
 
 <div id="report">
-  <div class="reportbar"><h2 id="reportTitle">月結表</h2><div class="acts"><button id="reportClose">返回</button><button id="reportXlsx">Excel</button><button class="go" id="reportPrint">PDF</button></div></div>
+  <div class="reportbar"><h2 id="reportTitle">月結表</h2><div class="acts"><button id="reportClose">返回</button><button id="reportXlsx" title="下載 Excel 檔">&#8595; Excel</button><button class="go" id="reportPrint">&#8595; PDF</button></div></div>
   <div class="reportwrap"><div class="paper" id="paper"></div></div>
-  <p class="reportnote">iPhone：按「PDF」→ 列印畫面 → 用兩指把預覽放大 → 右上分享 → 儲存到檔案 或 傳到 LINE。</p>
+  <p class="reportnote">這頁是 PDF 的預覽。按「↓ Excel」會直接下載 Excel 檔並跳出分享，按「↓ PDF」會開列印畫面 → 用兩指把預覽放大 → 右上分享 → 儲存到檔案 或 傳到 LINE。</p>
 </div>
 
 <script>
 (function(){
 const KEY='zilang-timesheet-v1';
-const APP_VERSION=23;
+const APP_VERSION=24;
 const SYNC_URL='https://script.google.com/macros/s/AKfycbxVNXCsmYI0ySYA-PB3d521hpfaXI0-I1_a1KtGj5E2tVx62JOUzw4TA53ppQXz2E7c1w/exec';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -612,10 +612,11 @@ function render(){
   $('monthTitle').textContent=r.y+'年'+r.m+'月';
   const rows=monthEntries(view);
   const days=new Set(rows.map(e=>e.date)).size;
-  let hours=0,amount=0,other=0;
-  rows.forEach(e=>{const c=compute(e);if(e.tag==='other'){other+=c.amountNum;return;}hours+=c.hoursNum;amount+=c.amountNum;});
+  let hours=0,amount=0,other=0,otherH=0;
+  rows.forEach(e=>{const c=compute(e);if(e.tag==='other'){other+=c.amountNum;otherH+=c.hoursNum;return;}hours+=c.hoursNum;amount+=c.amountNum;});
   $('sumDays').innerHTML=days+'<small>天</small>';
-  $('sumHours').innerHTML=fmt(hours)+'<small>h</small>';
+  $('sumHours').innerHTML=fmt(hours+otherH)+'<small>h</small>';
+  $('sumHoursK').textContent=otherH>0?`總時數 · 公司 ${fmt(hours)}h`:'總時數';
   $('sumRows').innerHTML=other.toLocaleString('zh-TW')+'<small>元</small>';
   $('sumAmount').innerHTML=amount.toLocaleString('zh-TW')+'<small>元</small>';
   const [vy,vm]=view.split('-').map(Number);
