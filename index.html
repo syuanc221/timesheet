@@ -207,6 +207,23 @@ textarea.big:focus{outline:none;border-color:var(--ink);background:#fff}
 .paper td{white-space:normal;word-break:break-all}
 .paper td.r{text-align:right;font-family:Arial,"Helvetica Neue",sans-serif}
 .paper td.l{text-align:left}
+.rtabs{display:flex;justify-content:center;padding:10px 16px 0}
+.rtabs .seg{display:flex;gap:4px;background:var(--tile);border-radius:999px;padding:4px;width:min(100%,320px)}
+.rtabs .seg button{flex:1;height:34px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted);background:transparent}
+.rtabs .seg button[aria-pressed="true"]{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.paper.xl{padding:0;font-family:Arial,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.10)}
+.paper.xl .pname,.paper.xl .prange{display:none}
+.paper.xl .xlbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#107c41;color:#fff;font-size:13px;font-weight:600}
+.paper.xl .xlbar i{font-style:normal;background:#fff;color:#107c41;border-radius:4px;padding:1px 6px;font-size:11px}
+.paper.xl table{counter-reset:row;font-size:12px;table-layout:fixed}
+.paper.xl th,.paper.xl td{border:1px solid #d4d4d4;height:26px}
+.paper.xl tr.xlcol th{background:#f3f3f3;color:#444;font-size:11px;height:20px;border-color:#d4d4d4}
+.paper.xl td.rn,.paper.xl th.rn{width:28px;background:#f3f3f3;color:#444;text-align:center;font-size:11px;font-family:Arial,sans-serif}
+.paper.xl tbody tr:not(.xlcol) td.rn::before{counter-increment:row;content:counter(row)}
+.paper.xl thead th:not(.rn){background:#fff;font-weight:700}
+.paper.xl .pfoot,.paper.xl .pfoot2{padding:8px 10px;font-size:12px}
+.paper.xl .photopage{display:none}
+.paper.xl tr.sec td{background:#fafafa;font-weight:700}
 .paper tr.total td{font-weight:700}
 .paper .pfoot{margin-top:14px;font-size:13px;display:flex;justify-content:space-between;align-items:flex-start}
 .paper .pfoot .total{font-weight:700}
@@ -221,6 +238,7 @@ textarea.big:focus{outline:none;border-color:var(--ink);background:#fff}
 .reportnote{max-width:794px;margin:12px auto 0;font-size:12px;color:var(--muted)}
 
 @media print{
+  .rtabs{display:none}
   @page{size:A4 portrait;margin:12mm}
   .paper .photopage{border-top:0;margin-top:0;padding-top:0}
   body{background:#fff}
@@ -506,15 +524,16 @@ textarea.big:focus{outline:none;border-color:var(--ink);background:#fff}
 </div>
 
 <div id="report">
-  <div class="reportbar"><h2 id="reportTitle">月結表</h2><div class="acts"><button id="reportClose">返回</button><button id="reportXlsx" title="下載 Excel 檔">&#8595; Excel</button><button class="go" id="reportPrint">&#8595; PDF</button></div></div>
+  <div class="reportbar"><h2 id="reportTitle">月結表</h2><div class="acts"><button id="reportClose">返回</button><button class="go" id="reportGo">&#8595; 存 PDF</button></div></div>
+  <div class="rtabs"><div class="seg" id="rseg"><button type="button" data-m="pdf" aria-pressed="true">PDF</button><button type="button" data-m="xl" aria-pressed="false">Excel</button></div></div>
   <div class="reportwrap"><div class="paper" id="paper"></div></div>
-  <p class="reportnote">這頁是 PDF 的預覽。按「↓ Excel」會直接下載 Excel 檔並跳出分享，按「↓ PDF」會開列印畫面 → 用兩指把預覽放大 → 右上分享 → 儲存到檔案 或 傳到 LINE。</p>
+  <p class="reportnote" id="reportNote">按「存 PDF」會開列印畫面 → 用兩指把預覽放大 → 右上分享 → 儲存到檔案 或 傳到 LINE。</p>
 </div>
 
 <script>
 (function(){
 const KEY='zilang-timesheet-v1';
-const APP_VERSION=24;
+const APP_VERSION=25;
 const SYNC_URL='https://script.google.com/macros/s/AKfycbxVNXCsmYI0ySYA-PB3d521hpfaXI0-I1_a1KtGj5E2tVx62JOUzw4TA53ppQXz2E7c1w/exec';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -916,14 +935,31 @@ function buildPaper(){
   $('reportTitle').textContent=r.y+'年'+r.m+'月結表';
   document.title=S.name+' '+r.y+'年'+r.m+'月 工時表';
 }
-$('btnReport').addEventListener('click',async()=>{await preloadPhotos(view);buildPaper();$('report').classList.add('open');});
+let rmode='pdf';
+function applyRmode(){
+  const paper=$('paper'); paper.classList.toggle('xl',rmode==='xl');
+  if(rmode==='xl'){
+    const L='ABCDEFGHIJ'.split('');
+    let h=paper.innerHTML;
+    h=h.replace(/<colgroup>/,'<colgroup><col style="width:30px">');
+    h=h.replace(/<thead><tr>/,'<thead><tr class="xlcol"><th class="rn"></th>'+L.map(l=>`<th>${l}</th>`).join('')+'</tr><tr><th class="rn"></th>');
+    h=h.replace(/<tbody>([\s\S]*?)<\/tbody>/,(m,b)=>'<tbody>'+b.replace(/<tr([^>]*)>/g,'<tr$1><td class="rn"></td>')+'</tbody>');
+    h=h.replace(/<table>/,`<div class="xlbar"><i>X</i>${esc(document.title)}.xlsx　<span style="font-weight:400;opacity:.85">這是 Excel 檔的預覽</span></div><table>`);
+    paper.innerHTML=h;
+  }
+  $('reportGo').innerHTML=rmode==='xl'?'&#8595; 下載 Excel':'&#8595; 存 PDF';
+  $('reportNote').textContent=rmode==='xl'?'按「下載 Excel」會存成 .xlsx 檔並跳出分享（可傳 LINE 或存到檔案），格式和公司的 Excel 範本一樣，照片另外放在第二個工作表。':'按「存 PDF」會開列印畫面 → 用兩指把預覽放大 → 右上分享 → 儲存到檔案 或 傳到 LINE。';
+  $('rseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===rmode));
+}
+$('rseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rmode=b.dataset.m;buildPaper();applyRmode();});
+$('reportGo').addEventListener('click',()=>{ if(rmode==='xl'){downloadXlsx();return;} rmode='pdf'; buildPaper(); applyRmode(); printPaper(); });
+$('btnReport').addEventListener('click',async()=>{await preloadPhotos(view);rmode='pdf';buildPaper();applyRmode();$('report').classList.add('open');});
 $('reportClose').addEventListener('click',()=>{$('report').classList.remove('open');document.title='工時本';});
-$('reportPrint').addEventListener('click',()=>{
-  buildPaper();
+function printPaper(){
   if(window.top!==window.self){alert('這個畫面被包在另一個頁面裡，iPhone 不會跳出列印。請用 Safari 直接打開網址（或從主畫面圖示開）再按一次。');return;}
   setTimeout(()=>window.print(),50);
   setTimeout(()=>{ if((state.lastChangeAt||0)>(state.lastBackupAt||0)) toast('月結表出好了，順便備份一份？','備份',backupToFile); },1500);
-});
+}
 
 $('verTag').textContent='v'+APP_VERSION;
 render();
@@ -1060,7 +1096,6 @@ async function downloadXlsx(){
   try{ const f=new File([blob],name,{type:blob.type}); if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } }catch(e){ if(e&&e.name==='AbortError')return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
 }
-$('reportXlsx').addEventListener('click',downloadXlsx);
 
 /* ---------- cloud sync (Google Sheet via Apps Script) ---------- */
 let syncTimer=null, syncBusy=false;
